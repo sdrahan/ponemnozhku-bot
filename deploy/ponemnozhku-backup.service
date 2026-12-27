@@ -1,0 +1,19 @@
+[Unit]
+Description=Dump the Ponemnozhku database
+After=mysql.service
+
+[Service]
+Type=oneshot
+User=ponemnozhku
+Group=ponemnozhku
+EnvironmentFile=/etc/ponemnozhku-bot.env
+# Creates /var/lib/ponemnozhku-bot, readable by the bot's user only.
+StateDirectory=ponemnozhku-bot
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/ponemnozhku-bot/backup.sh
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

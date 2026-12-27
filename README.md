@@ -50,3 +50,22 @@ can run side by side.
 
 To see a change to the picture without the bot, run `PicturePreview` (in the test sources) from the IDE. It writes
 `target/preview.png`.
+
+## Deploy
+
+Copy `deploy.local.env.example` to `deploy.local.env` and fill it in. Then:
+
+```bash
+./deploy.sh setup   # once, and again after changing the token or the user IDs
+./deploy.sh         # test, build, deploy, wait until the bot is connected
+```
+
+On the server:
+
+| What | Where |
+| --- | --- |
+| Service and log | `systemctl status ponemnozhku-bot`, `journalctl -u ponemnozhku-bot` |
+| Settings and secrets | `/etc/ponemnozhku-bot.env` |
+| Nightly dumps, two weeks | `/var/lib/ponemnozhku-bot` |
+
+To restore a dump, stop the service, run `zcat <dump> | sudo mysql ponemnozhku` and start the service again.

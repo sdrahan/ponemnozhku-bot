@@ -1,0 +1,24 @@
+[Unit]
+Description=Ponemnozhku Telegram bot
+Wants=network-online.target
+After=network-online.target mysql.service
+StartLimitIntervalSec=0
+
+[Service]
+User=ponemnozhku
+Group=ponemnozhku
+WorkingDirectory=/opt/ponemnozhku-bot
+EnvironmentFile=/etc/ponemnozhku-bot.env
+ExecStart=/usr/bin/java -Xmx256m -XX:+UseSerialGC -Djava.awt.headless=true -jar /opt/ponemnozhku-bot/ponemnozhku-bot.jar
+SuccessExitStatus=143
+Restart=always
+RestartSec=10
+MemoryMax=512M
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
