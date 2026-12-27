@@ -1,0 +1,13 @@
+# Local development database only.
+services:
+  mysql:
+    image: mysql:8.4
+    ports: ["127.0.0.1:3307:3306"]
+    environment:
+      MYSQL_DATABASE: ponemnozhku
+      MYSQL_USER: ponemnozhku
+      MYSQL_PASSWORD: ponemnozhku
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: [mysql-data:/var/lib/mysql]
+volumes:
+  mysql-data:

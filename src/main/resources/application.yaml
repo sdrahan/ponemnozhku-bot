@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: ponemnozhku-bot
+  config:
+    import: optional:file:.env[.properties]
+  main:
+    keep-alive: true
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/ponemnozhku}
+    username: ${DB_USERNAME:ponemnozhku}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 4
+
+bot:
+  token: ${TELEGRAM_BOT_TOKEN:}
+  allowed-user-ids: ${BOT_ALLOWED_USER_IDS:}
+  zone: Europe/Berlin
+  morning-time: "08:00"
+  evening-time: "20:30"

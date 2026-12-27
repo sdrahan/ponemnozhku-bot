@@ -1,0 +1,5 @@
+# Overrides the main config, so tests never pick up the real token from .env.
+bot:
+  enabled: false
+  token: ""
+  allowed-user-ids: 1,2
