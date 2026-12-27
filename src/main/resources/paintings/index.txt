@@ -1,0 +1,7 @@
+# Which painting belongs to which day of the year. A date without a line, or without its image, gets the painted scene.
+# The images are not in git: PreparePaintings (test sources) makes them from the museums' downloads.
+# day | file | artist | title | year | crop: left top right bottom | museum record
+01-11 | met-16577 | Генри Фаррер | Зимний пейзаж в лунном свете | 1869 | 0.026 0.018 0.985 0.985 | https://www.metmuseum.org/art/collection/search/16577
+01-12 | aic-16779 | Уинслоу Хомер | Буря уходит, побережье Мэна | 1894 | 0.006 0.006 0.994 0.994 | https://www.artic.edu/artworks/16779
+01-13 | aic-39008 | Джордж Пайн | Главная улица, Итон | около 1845 | 0.018 0.03 0.978 0.94 | https://www.artic.edu/artworks/39008
+01-14 | met-11376 | Джон Ла Фарж | Шиповник и ирисы | 1887 | 0.065 0.05 0.925 0.875 | https://www.metmuseum.org/art/collection/search/11376

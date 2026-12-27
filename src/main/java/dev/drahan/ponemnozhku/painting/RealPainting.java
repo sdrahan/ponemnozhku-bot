@@ -2,18 +2,16 @@ package dev.drahan.ponemnozhku.painting;
 
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
-import java.util.Set;
 
 /**
- * Experiment: turns one finished painting into a pencil sketch and everything between the sketch and the painting.
+ * Turns one finished painting into a pencil sketch and everything between the sketch and the painting.
  *
  * <p>Colours are kept as ink density (0 is white, more is darker), so that thinning them looks like adding water and
  * not like fading a photo. The same image always gives the same pictures.
  */
 final class RealPainting {
 
-    static final int PARTS = 6;
-    private static final int MARGIN = 26;
+    static final int MARGIN = 26;
     private static final float PALE = 0.3f;
     private static final float[] PAPER = {0.978f, 0.955f, 0.905f};
 
@@ -41,14 +39,19 @@ final class RealPainting {
         }
         light = Plane.of(width, height, (x, y) ->
                 (float) Math.exp(-(0.3f * ink[0].at(x, y) + 0.55f * ink[1].at(x, y) + 0.15f * ink[2].at(x, y))));
-        regions = new Regions(ink, PARTS);
+        regions = new Regions(ink, Part.values().length);
         pencil = pencil();
     }
 
-    /** Each part belongs to one region. After the day has ended, the other regions are finished in pale colours. */
-    BufferedImage byArea(Set<Integer> painted, boolean finished) {
+    /**
+     * Each part stands for one region, whatever it shows here: a habit that paints the sky in a painted scene may
+     * paint a rose in this one.
+     */
+    BufferedImage paint(Picture picture) {
+        var painted = new boolean[Part.values().length];
+        picture.painted().forEach(part -> painted[part.ordinal()] = true);
         Plane cells = Plane.of(regions.width, regions.height, (x, y) ->
-                painted.contains(regions.labels[y * regions.width + x]) ? 1 : 0);
+                painted[regions.labels[y * regions.width + x]] ? 1 : 0);
         Plane covered = Plane.of(width, height, (x, y) -> {
             float wobbleX = (Noise.fractal(x / 40f, y / 40f, seed + 1, 3) - 0.5f) * 14;
             float wobbleY = (Noise.fractal(x / 40f, y / 40f, seed + 2, 3) - 0.5f) * 14;
@@ -56,7 +59,7 @@ final class RealPainting {
         }).guidedBy(light, 22, 0.004f);
         // Very thin colour runs further out than the wash itself.
         Plane run = covered.blur(22, 2);
-        float rest = finished ? PALE : 0;
+        float rest = picture.finished() ? PALE : 0;
         return compose((x, y, c) -> {
             float wet = bleed(covered.at(x, y), x, y);
             float tint = 0.16f * Math.clamp(run.at(x, y) * 1.6f, 0, 1);
@@ -64,34 +67,6 @@ final class RealPainting {
             float gathered = 1 + 0.35f * wet * wet * (1 - wet) * 4 * (1 - rest);
             return ink[c].at(x, y) * (rest + (1 - rest) * share) * gathered;
         }, (x, y) -> 1 - bleed(covered.at(x, y), x, y) * 0.95f);
-    }
-
-    /** The whole sheet develops at once: pale washes first, then colour, then detail. */
-    BufferedImage byLayer(float done, boolean finished) {
-        if (finished) {
-            float strength = PALE + (1 - PALE) * done;
-            return compose((x, y, c) -> ink[c].at(x, y) * strength, (x, y) -> 1 - done);
-        }
-        var washes = new Plane[3];
-        var colours = new Plane[3];
-        for (int c = 0; c < 3; c++) {
-            washes[c] = ink[c].guidedBy(light, 26, 0.02f);
-            colours[c] = ink[c].guidedBy(light, 8, 0.003f);
-        }
-        return compose((x, y, c) -> {
-            float t = progress(done, x, y) * 3;
-            float wash = washes[c].at(x, y) * 0.5f;
-            float colour = colours[c].at(x, y) * 0.92f;
-            return t < 1 ? wash * t
-                    : t < 2 ? wash + (colour - wash) * (t - 1)
-                    : colour + (ink[c].at(x, y) - colour) * (t - 2);
-        }, (x, y) -> 1 - done * 0.95f);
-    }
-
-    /** Some spots are ahead of others, as if the paint had been taken up unevenly. */
-    private float progress(float done, int x, int y) {
-        float uneven = (Noise.fractal(x / 130f, y / 130f, seed + 5, 4) - 0.5f) * 1.2f;
-        return Math.clamp(done + uneven * done * (1 - done) * 2, 0, 1);
     }
 
     /** Turns the smooth edge of a region into an uneven wet one. Fully painted and fully empty stay as they are. */

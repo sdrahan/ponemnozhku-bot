@@ -246,7 +246,8 @@ class DayBoard {
     private String text(Day day) {
         String text = Texts.date(day.date());
         if (allDone(day)) {
-            return text + "\n\n" + Texts.ALL_DONE;
+            return text + "\n\n" + Texts.ALL_DONE
+                    + painter.painting(day.date()).map(p -> "\n\n" + Texts.painting(p)).orElse("");
         }
         return afterMissedDay(day) ? text + "\n\n" + Texts.FRESH_START : text;
     }

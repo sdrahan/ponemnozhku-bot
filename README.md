@@ -44,12 +44,21 @@ can run side by side.
 | Colours and shapes of the picture | `painting/WinterScene` |
 | Another season | a new `Scene`, chosen in `Scene.on` |
 | How paint and pencil behave | `painting/Sheet` |
+| Which real painting belongs to which day | `resources/paintings/index.txt` |
+| How a real painting is revealed | `painting/RealPainting`, `painting/Regions` |
 | Schedules and suggested targets | `domain/Schedule`, `domain/GoalPeriod` |
 | Dialogues for adding and changing habits | `bot/HabitDialogue` |
 | Daily message and evening nudge | `bot/DayBoard` |
 
 To see a change to the picture without the bot, run `PicturePreview` (in the test sources) from the IDE. It writes
 `target/preview.png`.
+
+### Real paintings
+
+Each day of the year can have a real public domain painting; other days get a painted scene. The index is in git, the
+images are not. Put the museum's file into a folder under the name given in the index and run `PreparePaintings` (test
+sources) with that folder: it crops and shrinks the images into `src/main/resources/paintings`, from where they go into
+the jar, and writes one contact sheet per painting to `target/paintings`. A build without the images still works.
 
 ## Deploy
 

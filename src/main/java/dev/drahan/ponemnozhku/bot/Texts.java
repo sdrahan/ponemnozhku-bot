@@ -3,6 +3,7 @@ package dev.drahan.ponemnozhku.bot;
 import dev.drahan.ponemnozhku.domain.GoalPeriod;
 import dev.drahan.ponemnozhku.domain.Progress;
 import dev.drahan.ponemnozhku.domain.Schedule;
+import dev.drahan.ponemnozhku.painting.Painting;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -51,6 +52,10 @@ final class Texts {
 
     static String date(LocalDate day) {
         return capitalize(DATE.format(day));
+    }
+
+    static String painting(Painting painting) {
+        return "%s, «%s», %s".formatted(painting.artist(), painting.title(), painting.year());
     }
 
     static String habitButton(String name, boolean checked, Progress progress) {

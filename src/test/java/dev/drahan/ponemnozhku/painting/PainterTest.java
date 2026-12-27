@@ -1,7 +1,9 @@
 package dev.drahan.ponemnozhku.painting;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
+import java.awt.Color;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -13,13 +15,13 @@ import org.junit.jupiter.api.Test;
 class PainterTest {
 
     private static final LocalDate DAY = LocalDate.of(2027, 1, 25);
-    private final Painter painter = new Painter();
+    private final Painter painter = new Painter(new Gallery("/test-paintings/"));
 
     @Test
     void paintsTheSamePictureForTheSameDateAndAnotherForTheNext() throws IOException {
         Picture full = new Picture(EnumSet.allOf(Part.class), false);
         byte[] picture = painter.paint(DAY, full);
-        assertThat(new Painter().paint(DAY, full)).isEqualTo(picture);
+        assertThat(new Painter(new Gallery("/test-paintings/")).paint(DAY, full)).isEqualTo(picture);
         assertThat(painter.paint(DAY.plusDays(1), full)).isNotEqualTo(picture);
         var image = ImageIO.read(new ByteArrayInputStream(picture));
         assertThat(image.getWidth()).isEqualTo(1080);
@@ -32,6 +34,36 @@ class PainterTest {
         for (Part part : Part.values()) {
             assertThat(painter.paint(DAY, new Picture(Set.of(part), false))).isNotEqualTo(sketch);
         }
+    }
+
+    @Test
+    void revealsTheRealPaintingOfItsDay() throws IOException {
+        LocalDate day = DAY.plusDays(1);
+        assertThat(painter.painting(day)).map(Painting::title).contains("Картина");
+        byte[] sketch = painter.paint(day, new Picture(Set.of(), false));
+        for (Part part : Part.values()) {
+            byte[] one = painter.paint(day, new Picture(Set.of(part), false));
+            assertThat(one).isNotEqualTo(sketch).isEqualTo(painter.paint(day, new Picture(Set.of(part), false)));
+            assertThat(painter.paint(day, new Picture(Set.of(part), true))).isNotEqualTo(one);
+        }
+        // Next year the same painting comes back, and once it is finished its colours are the painter's own.
+        Picture full = new Picture(EnumSet.allOf(Part.class), false);
+        assertThat(painter.paint(day.plusYears(1), full)).isEqualTo(painter.paint(day, full));
+        var original = new Color(new Gallery("/test-paintings/").image(painter.painting(day).orElseThrow())
+                .orElseThrow().getRGB(200, 60));
+        var shown = new Color(ImageIO.read(new ByteArrayInputStream(painter.paint(day, full)))
+                .getRGB(200 + RealPainting.MARGIN, 60 + RealPainting.MARGIN));
+        assertThat(shown.getRed()).isCloseTo(original.getRed(), within(8));
+        assertThat(shown.getGreen()).isCloseTo(original.getGreen(), within(8));
+        assertThat(shown.getBlue()).isCloseTo(original.getBlue(), within(8));
+    }
+
+    @Test
+    void paintsTheSceneWhenAPaintingIsMissingOrBroken() {
+        Picture full = new Picture(EnumSet.allOf(Part.class), false);
+        assertThat(painter.painting(DAY.plusDays(2))).isEmpty();
+        assertThat(painter.paint(DAY.plusDays(2), full)).isNotEmpty();
+        assertThat(painter.paint(DAY.plusDays(3), full)).isNotEmpty();
     }
 
     @Test

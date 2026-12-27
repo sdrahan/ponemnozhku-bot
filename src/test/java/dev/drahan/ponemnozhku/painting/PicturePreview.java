@@ -24,7 +24,7 @@ class PicturePreview {
     public static void main(String[] args) throws IOException {
         LocalDate first = args.length > 0 ? LocalDate.parse(args[0]) : LocalDate.now();
         Set<Part> half = EnumSet.of(Part.SKY, Part.MOUNTAINS, Part.TREES);
-        var painter = new Painter();
+        var painter = new Painter(new Gallery());
         var sheet = new BufferedImage(3 * WIDTH, 3 * HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = sheet.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);

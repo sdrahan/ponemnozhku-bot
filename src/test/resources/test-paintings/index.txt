@@ -1,0 +1,3 @@
+01-26 | small | Художник | Картина | 1900 | 0 0 1 1 | https://example.org
+01-27 | missing | Художник | Без файла | 1900 | 0 0 1 1 | https://example.org
+01-28 | broken | Художник | Не картинка | 1900 | 0 0 1 1 | https://example.org

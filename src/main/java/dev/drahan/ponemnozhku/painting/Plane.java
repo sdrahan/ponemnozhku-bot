@@ -3,7 +3,7 @@ package dev.drahan.ponemnozhku.painting;
 import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 
-/** Experiment: one channel of an image. */
+/** One channel of an image. */
 record Plane(int width, int height, float[] values) {
 
     interface Source {

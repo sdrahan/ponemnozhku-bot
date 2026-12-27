@@ -7,7 +7,7 @@ import java.util.TreeSet;
 import java.util.stream.IntStream;
 
 /**
- * Experiment: splits a painting into connected regions of similar colour and similar visual weight, numbered from top
+ * Splits a painting into connected regions of similar colour and similar visual weight, numbered from top
  * to bottom. It starts with a coarse grid of cells and keeps joining the two neighbours that differ least.
  */
 final class Regions {

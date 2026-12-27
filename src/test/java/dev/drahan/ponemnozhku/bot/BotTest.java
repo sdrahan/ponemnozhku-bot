@@ -6,6 +6,7 @@ import dev.drahan.ponemnozhku.TestcontainersConfiguration;
 import dev.drahan.ponemnozhku.bot.FakeTelegram.Sent;
 import dev.drahan.ponemnozhku.domain.Schedule;
 import dev.drahan.ponemnozhku.painting.Painter;
+import dev.drahan.ponemnozhku.painting.Painting;
 import dev.drahan.ponemnozhku.painting.Picture;
 import dev.drahan.ponemnozhku.store.Habits;
 import dev.drahan.ponemnozhku.store.Users;
@@ -18,6 +19,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -95,6 +97,17 @@ class BotTest {
         telegram.offline = false;
         tickAt("2027-01-25T08:01");
         assertThat(chat()).hasSize(1);
+    }
+
+    @Test
+    void namesThePaintingOnlyWhenTheDayIsDone() {
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-02-01T08:00");
+        assertThat(last().text()).doesNotContain("Хомер");
+        tap(last(), "Дыхание");
+        assertThat(last().text()).endsWith("Красиво вышло.\n\nУинслоу Хомер, «Буря уходит», 1894");
+        tap(last(), "Дыхание");
+        assertThat(last().text()).doesNotContain("Хомер");
     }
 
     @Test
@@ -596,6 +609,18 @@ class BotTest {
 
     /** Writes down what it should paint. */
     static class FakePainter extends Painter {
+        static final LocalDate DAY_WITH_PAINTING = LocalDate.of(2027, 2, 1);
+
+        FakePainter() {
+            super(null);
+        }
+
+        @Override
+        public Optional<Painting> painting(LocalDate date) {
+            return Optional.of(new Painting("Уинслоу Хомер", "Буря уходит", "1894", "file"))
+                    .filter(p -> date.equals(DAY_WITH_PAINTING));
+        }
+
         @Override
         public byte[] paint(LocalDate date, Picture picture) {
             return picture.describe().getBytes();
