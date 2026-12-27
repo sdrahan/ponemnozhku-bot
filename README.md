@@ -23,3 +23,14 @@ If you don't know your ID, start the bot without it and write to it: the log sho
 ```
 
 The tests start their own MySQL with Testcontainers and never contact Telegram.
+
+## Use a local MySQL server instead of Docker
+
+```sql
+CREATE DATABASE IF NOT EXISTS `ponemnozhku`;
+CREATE USER IF NOT EXISTS 'ponemnozhku'@'%' IDENTIFIED BY 'ponemnozhku';
+GRANT ALL PRIVILEGES ON `ponemnozhku`.* TO 'ponemnozhku'@'%';
+```
+
+Then set `DB_URL=jdbc:mysql://localhost:3306/ponemnozhku` in `.env`. The Docker database listens on 3307, so the two
+can run side by side.
