@@ -6,7 +6,7 @@ scene painted by code, and so does a day whose image can't be read.
 
 ## State (27 December 2026)
 
-- 1 to 19 January have a painting. **The next free day is 20 January.**
+- 1 January to 8 February have a painting. **The next free day is 9 February.**
 - The date has no year, so a painting returns on the same day every year. The goal is one for each day of the year.
 - Serhii chose the reveal by area. A reveal by layers (pale wash, colour, detail) was tried and dropped: its steps were
   hard to tell apart. It is in the git history, commit `d36f958`.
@@ -64,6 +64,10 @@ sky, some buildings and a foreground split almost by themselves.
 - People as the main subject: they get cut into several parts (Homer's *The Outlook*).
 - Pale or drab works: little changes when a habit is marked (Murray's *Kilkenny Village*).
 - Very tall formats, which are awkward in a chat.
+- A part of only 1 or 2%, shown on its sheet: that habit changes almost nothing. A slightly different crop gives other
+  parts (Cross's *Giudecca*).
+
+Some of the Met's photos are black and white although the painting is not; the record does not say so. Skip those.
 
 Also skip anything unsuited to a cheerful morning, such as wrecks, sharks and battles. Aim for variety in subject and
 colour from day to day, and match the season where possible.
