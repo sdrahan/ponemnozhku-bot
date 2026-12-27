@@ -14,7 +14,7 @@ REMOTE=(ssh -i "$SSH_KEY" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST")
 
 if [ "${1:-}" = setup ]; then
   STAGE="$("${REMOTE[@]}" mktemp -d)"
-  COPYFILE_DISABLE=1 tar -c -C deploy . | "${REMOTE[@]}" "tar -x -C '$STAGE'"
+  COPYFILE_DISABLE=1 tar --no-xattrs -c -C deploy . | "${REMOTE[@]}" "tar -x -C '$STAGE'"
   # Secrets go through standard input, so they never show up in a process list.
   printf '%s\n%s\n' "$(tr -d '\r\n' < "$BOT_TOKEN_FILE")" "$ALLOWED_USER_IDS" \
     | "${REMOTE[@]}" "sudo bash '$STAGE/setup-server.sh'; code=\$?; rm -rf '$STAGE'; exit \$code"
