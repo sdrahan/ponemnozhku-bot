@@ -435,6 +435,19 @@ class BotTest {
     }
 
     @Test
+    void closesTheHabitListWithoutChangingAnything() {
+        clock.set("2027-01-01T07:00");
+        habit("Бег", DAILY, 300);
+        say("/habits");
+        assertThat(last().labels()).containsExactly("Бег", "Закрыть");
+        tap(last(), "Бег");
+        tap(last(), "Назад");
+        tap(last(), "Закрыть");
+        assertThat(chat()).isEmpty();
+        assertThat(habits.active(ALYA)).hasSize(1);
+    }
+
+    @Test
     void archivingKeepsTheHistory() {
         long id = habit("Бег", DAILY, 300);
         habit("Дыхание", DAILY, 365);

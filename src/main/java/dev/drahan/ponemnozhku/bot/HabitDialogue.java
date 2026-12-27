@@ -31,6 +31,7 @@ class HabitDialogue {
     private static final int MAX_NAME_LENGTH = 30;
     private static final int MAX_TARGET = 1000;
     private static final Button CANCEL = new Button("Отмена", DIALOG_PREFIX + "cancel");
+    private static final Button CLOSE = new Button("Закрыть", HABITS_PREFIX + "close");
     private static final Button BACK = new Button("← Назад", HABITS_PREFIX + "list");
 
     private final JsonMapper json = JsonMapper.builder().build();
@@ -66,8 +67,10 @@ class HabitDialogue {
         String lines = active.stream()
                 .map(h -> Texts.habitLine(h.name(), h.schedule(), habits.progress(h.id(), today)))
                 .collect(Collectors.joining("\n"));
-        show(userId, Texts.HABITS + "\n\n" + lines, active.stream()
-                .map(h -> List.of(new Button(h.name(), HABITS_PREFIX + "card:" + h.id()))).toList(), editMessageId);
+        List<List<Button>> buttons = new ArrayList<>();
+        active.forEach(h -> buttons.add(List.of(new Button(h.name(), HABITS_PREFIX + "card:" + h.id()))));
+        buttons.add(List.of(CLOSE));
+        show(userId, Texts.HABITS + "\n\n" + lines, buttons, editMessageId);
     }
 
     /** Drops an unfinished dialogue. Returns false if there was none. */
@@ -147,6 +150,12 @@ class HabitDialogue {
     }
 
     void onHabitsButton(long userId, long messageId, String data) {
+        if (data.equals(CLOSE.callbackData())) {
+            if (!telegram.delete(userId, messageId)) {
+                telegram.removeButtons(userId, messageId);
+            }
+            return;
+        }
         String[] parts = data.split(":");
         Habit habit = parts.length < 3 ? null
                 : habits.findActive(userId, Long.parseLong(parts[2])).orElse(null);
