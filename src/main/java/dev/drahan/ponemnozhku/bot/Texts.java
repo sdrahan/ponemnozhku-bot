@@ -35,6 +35,7 @@ final class Texts {
     static final String ASK_NUMBER = "Напиши число от 1 до 1000, например 250.";
     static final String ENOUGH_HABITS = "У тебя уже шесть привычек, этого вполне хватит. "
             + "Чтобы добавить новую, можно убрать одну в архив: /habits";
+    static final String RENAMED = "Готово! Теперь это «%s».";
     static final String CANCELLED = "Хорошо, оставим как есть.";
     static final String NO_HABITS = "Пока здесь пусто. Добавить первую привычку: /add";
     static final String HABITS = "Твои привычки:";
@@ -43,6 +44,7 @@ final class Texts {
 
     private static final Locale RU = Locale.of("ru");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEEE, d MMMM", RU);
+    private static final DateTimeFormatter DAY_AND_MONTH = DateTimeFormatter.ofPattern("d MMMM", RU);
 
     private Texts() {
     }
@@ -91,6 +93,20 @@ final class Texts {
     static String saved(String name, Schedule schedule, int target, int year) {
         return "Готово! «%s»: %s, цель на %d год — %s.".formatted(name, schedule(schedule), year,
                 count(target, "раз", "раза", "раз"));
+    }
+
+    /** For example: «Появится в понедельник, 28 декабря.» */
+    static String appearsOn(LocalDate day) {
+        String weekday = switch (day.getDayOfWeek()) {
+            case MONDAY -> "в понедельник";
+            case TUESDAY -> "во вторник";
+            case WEDNESDAY -> "в среду";
+            case THURSDAY -> "в четверг";
+            case FRIDAY -> "в пятницу";
+            case SATURDAY -> "в субботу";
+            case SUNDAY -> "в воскресенье";
+        };
+        return "Появится %s, %s.".formatted(weekday, DAY_AND_MONTH.format(day));
     }
 
     static String habitLine(String name, Schedule schedule, Progress progress) {

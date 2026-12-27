@@ -309,10 +309,10 @@ class BotTest {
         say("Бег");
         tap(last(), "Каждый день");
         say("300");
-        tap(chat().getFirst(), "Бег");
-        assertThat(parts(chat().getFirst())).hasSize(1);
-        tap(chat().getFirst(), "Дыхание");
-        assertThat(parts(chat().getFirst())).hasSize(6);
+        tap(last(), "Бег");
+        assertThat(parts(last())).hasSize(1);
+        tap(last(), "Дыхание");
+        assertThat(parts(last())).hasSize(6);
     }
 
     @Test
@@ -339,7 +339,8 @@ class BotTest {
         tap(last(), "По будням");
         assertThat(last().text()).isEqualTo("В 2027 году 261 будний день. Сколько раз хочешь?");
         tap(last(), "250");
-        assertThat(last().text()).isEqualTo("Готово! «Английский»: по будням, цель на 2027 год — 250 раз.");
+        assertThat(last().text()).isEqualTo("Готово! «Английский»: по будням, цель на 2027 год — 250 раз."
+                + " Появится в понедельник, 28 декабря.");
         assertThat(habits.active(ALYA)).hasSize(1); // Sunday: saved, but nothing to show
 
         say("/add");
@@ -376,8 +377,8 @@ class BotTest {
         tap(last(), "3");
         assertThat(last().text()).startsWith("3 раза в неделю — это примерно");
         say("150");
-        assertThat(chat().getFirst().labels())
-                .containsExactly("Дыхание · 0/365 (0%)", "Тренировка · 0/150 (0%)");
+        assertThat(last().labels()).containsExactly("Дыхание · 0/365 (0%)", "Тренировка · 0/150 (0%)");
+        assertThat(chat()).extracting(Sent::text).containsOnlyOnce("Понедельник, 25 января");
     }
 
     @Test
@@ -423,7 +424,8 @@ class BotTest {
         tap(last(), "Бег");
         tap(last(), "Название");
         say("Йога");
-        assertThat(chat().getFirst().labels()).containsExactly("✓ Йога · 2/300 (1%)");
+        assertThat(last().labels()).containsExactly("✓ Йога · 2/300 (1%)");
+        say("/habits");
         tap(last(), "Йога");
         tap(last(), "Расписание");
         tap(last(), "По будням");
@@ -431,7 +433,35 @@ class BotTest {
                 "До конца 2027 года 244 будних дня, и 2 раза уже есть. Сколько хочешь всего за год?");
         assertThat(last().labels()).containsExactly("237", "Оставить 300", "Отмена");
         tap(last(), "237");
-        assertThat(chat().getFirst().labels()).containsExactly("✓ Йога · 2/237 (1%)");
+        assertThat(last().labels()).containsExactly("✓ Йога · 2/237 (1%)");
+    }
+
+    @Test
+    void movesTodaysMessageDownWhenSheLeavesTheSettings() {
+        habit("Бег", DAILY, 300);
+        tickAt("2027-01-25T08:00");
+        tap(last(), "Бег");
+        for (Runnable visit : List.<Runnable>of(
+                () -> {
+                    say("/habits");
+                    tap(last(), "Закрыть");
+                },
+                () -> {
+                    say("/add");
+                    tap(last(), "Отмена");
+                },
+                () -> {
+                    say("/add");
+                    say("/cancel");
+                })) {
+            visit.run();
+            assertThat(last().text()).startsWith("Понедельник, 25 января");
+            assertThat(last().labels()).containsExactly("✓ Бег · 1/300 (1%)");
+            assertThat(parts(last())).hasSize(6);
+            assertThat(chat()).filteredOn(m -> m.text().startsWith("Понедельник")).hasSize(1);
+        }
+        tap(last(), "Бег");
+        assertThat(last().labels()).containsExactly("Бег · 0/300 (0%)");
     }
 
     @Test
@@ -453,12 +483,15 @@ class BotTest {
         habit("Дыхание", DAILY, 365);
         habits.check(id, LocalDate.of(2027, 1, 24));
         tickAt("2027-01-25T08:00");
+        tap(last(), "Бег");
         say("/habits");
         tap(last(), "Бег");
         tap(last(), "В архив");
         tap(last(), "В архив");
-        assertThat(chat().getFirst().labels()).containsExactly("Дыхание · 0/365 (0%)");
+        assertThat(last().labels()).containsExactly("Дыхание · 0/365 (0%)");
+        assertThat(parts(last())).isEmpty();
         assertThat(habits.isChecked(id, LocalDate.of(2027, 1, 24))).isTrue();
+        assertThat(habits.isChecked(id, LocalDate.of(2027, 1, 25))).isTrue();
     }
 
     @Test

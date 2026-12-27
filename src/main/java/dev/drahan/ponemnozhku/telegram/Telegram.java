@@ -11,8 +11,8 @@ public interface Telegram {
     /** Returns false if the message no longer exists or can't be edited. */
     boolean edit(long chatId, long messageId, String text, List<List<Button>> buttons);
 
-    /** Returns the ID of the new message. */
-    long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons);
+    /** Returns the ID of the new message. A silent one makes no sound on the phone. */
+    long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons, boolean silent);
 
     /** Changes the text under a picture. Returns false if the message no longer exists or can't be edited. */
     boolean editCaption(long chatId, long messageId, String caption, List<List<Button>> buttons);

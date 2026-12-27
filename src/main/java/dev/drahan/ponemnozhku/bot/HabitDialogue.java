@@ -113,8 +113,8 @@ class HabitDialogue {
         } else {
             habits.findActive(userId, dialog.habitId()).ifPresent(h -> habits.rename(h.id(), name));
             users.clearDialog(userId);
+            telegram.send(userId, Texts.RENAMED.formatted(name), List.of());
             board.onHabitsChanged(userId);
-            showHabits(userId, null);
         }
     }
 
@@ -129,6 +129,7 @@ class HabitDialogue {
             case "cancel" -> {
                 users.clearDialog(userId);
                 telegram.edit(userId, messageId, Texts.CANCELLED, List.of());
+                board.showTodayLast(userId);
             }
             case "pick" -> ask(userId, dialog.scheduled(Schedule.decode(data.substring("d:pick:".length()))), "",
                     messageId);
@@ -154,6 +155,7 @@ class HabitDialogue {
             if (!telegram.delete(userId, messageId)) {
                 telegram.removeButtons(userId, messageId);
             }
+            board.showTodayLast(userId);
             return;
         }
         String[] parts = data.split(":");
@@ -301,7 +303,12 @@ class HabitDialogue {
             });
         }
         users.clearDialog(userId);
-        show(userId, Texts.saved(name, schedule, target, year), List.of(), editMessageId);
+        String saved = Texts.saved(name, schedule, target, year);
+        if (!schedule.isShownOn(today)) {
+            LocalDate next = today.datesUntil(today.plusWeeks(2)).filter(schedule::isShownOn).findFirst().orElseThrow();
+            saved += " " + Texts.appearsOn(next);
+        }
+        show(userId, saved, List.of(), editMessageId);
         board.onHabitsChanged(userId);
     }
 

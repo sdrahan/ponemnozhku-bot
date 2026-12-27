@@ -76,9 +76,10 @@ public class TelegramClient implements Telegram {
     }
 
     @Override
-    public long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons) {
-        return upload("sendPhoto", Map.of("chat_id", chatId, "caption", caption, "reply_markup", markup(buttons)),
-                "photo", jpeg).path("message_id").asLong();
+    public long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons,
+            boolean silent) {
+        return upload("sendPhoto", Map.of("chat_id", chatId, "caption", caption, "reply_markup", markup(buttons),
+                "disable_notification", silent), "photo", jpeg).path("message_id").asLong();
     }
 
     @Override

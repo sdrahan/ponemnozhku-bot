@@ -127,8 +127,13 @@ public class Bot {
                 dialogue.cancel(userId);
                 dialogue.showHabits(userId, null);
             }
-            case "/cancel" -> telegram.send(userId,
-                    dialogue.cancel(userId) ? Texts.CANCELLED : Texts.HINT, List.of());
+            case "/cancel" -> {
+                boolean cancelled = dialogue.cancel(userId);
+                telegram.send(userId, cancelled ? Texts.CANCELLED : Texts.HINT, List.of());
+                if (cancelled) {
+                    board.showTodayLast(userId);
+                }
+            }
             default -> {
                 if (text.startsWith("/") || !dialogue.onText(userId, text)) {
                     telegram.send(userId, Texts.HINT, List.of());

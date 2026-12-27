@@ -58,7 +58,8 @@ class FakeTelegram implements Telegram {
     }
 
     @Override
-    public long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons) {
+    public long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons,
+            boolean silent) {
         checkOnline();
         sentCount++;
         put(nextId, chatId, caption, buttons, new String(jpeg));

@@ -91,24 +91,39 @@ class DayBoard {
         days.stale(userId).forEach(this::redraw);
     }
 
-    /** Brings today's message in line after a habit was added, changed or archived. */
+    /** Brings today's message in line after a habit was added, changed or archived, and moves it down. */
     void onHabitsChanged(long userId) {
         LocalDate today = LocalDate.now(clock);
         days.find(userId, today).ifPresent(day -> transaction.executeWithoutResult(status -> {
             Map<Long, Set<Part>> shares = days.shares(day.id());
             Set<Long> marked = shares.keySet().stream().filter(id -> habits.isChecked(id, today))
                     .collect(Collectors.toSet());
+            Set<Long> active = habits.active(userId).stream().map(Habit::id).collect(Collectors.toSet());
             List<Long> due = dueOn(userId, today).stream().map(Habit::id).toList();
             due.stream().filter(id -> !shares.containsKey(id)).forEach(id -> Assignment.add(shares, id, marked));
-            List.copyOf(shares.keySet()).stream().filter(id -> !due.contains(id) && !marked.contains(id))
+            // A marked habit stays for today when its schedule changes, but not when it is archived.
+            List.copyOf(shares.keySet()).stream()
+                    .filter(id -> !active.contains(id) || !due.contains(id) && !marked.contains(id))
                     .forEach(id -> Assignment.remove(shares, id, marked));
             days.saveShares(day.id(), shares);
         }));
         days.markStaleFrom(userId, today.minusDays(1));
         days.stale(userId).forEach(this::redraw);
-        if (!LocalDateTime.now(clock).toLocalTime().isBefore(properties.morningTime())) {
+        if (days.find(userId, today).filter(day -> day.messageId() != null).isPresent()) {
+            showTodayLast(userId);
+        } else if (!LocalDateTime.now(clock).toLocalTime().isBefore(properties.morningTime())) {
             sendIfMissing(userId, today);
         }
+    }
+
+    /** Moves today's message to the end of the chat, so she doesn't have to scroll up to it. */
+    void showTodayLast(long userId) {
+        days.find(userId, LocalDate.now(clock)).filter(day -> day.messageId() != null).ifPresent(day -> {
+            send(day, true);
+            if (!telegram.delete(userId, day.messageId())) {
+                telegram.removeButtons(userId, day.messageId());
+            }
+        });
     }
 
     /** A picture in the chat that is out of date, with everything needed to replace it. */
@@ -123,8 +138,11 @@ class DayBoard {
 
     /** Call after the picture was replaced. If anything changed in the meantime, the latest state is shown again. */
     void pictureShown(PictureJob job) {
-        days.setPicture(job.day().id(), job.picture().describe());
         days.find(job.day().userId(), job.day().id()).ifPresent(day -> {
+            if (!job.day().messageId().equals(day.messageId())) {
+                return; // Moved down in the meantime, with a picture of its own.
+            }
+            days.setPicture(day.id(), job.picture().describe());
             if (day.closed()) {
                 close(day);
             } else if (!text(day).equals(job.caption()) || !buttons(day).equals(job.buttons())) {
@@ -162,13 +180,16 @@ class DayBoard {
             day = days.create(userId, today,
                     Assignment.forDay(today, due.stream().map(Habit::id).toList()));
         }
-        if (day.messageId() != null) {
-            return;
+        if (day.messageId() == null) {
+            send(day, false);
         }
+    }
+
+    private void send(Day day, boolean silent) {
         Picture picture = picture(day);
         byte[] image = painter.paint(day.date(), picture);
         // A crash between these two lines sends the message again: better a rare duplicate than a lost day.
-        long messageId = telegram.sendPicture(userId, image, text(day), buttons(day));
+        long messageId = telegram.sendPicture(day.userId(), image, text(day), buttons(day), silent);
         days.setMessage(day.id(), messageId, picture.describe());
         days.markFresh(day.id());
         if (!LocalDateTime.now(clock).toLocalTime().isBefore(properties.eveningTime())) {
