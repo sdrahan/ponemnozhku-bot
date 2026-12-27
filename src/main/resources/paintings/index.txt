@@ -10,7 +10,7 @@
 01-17 | met-12299 | Джон Сингер Сарджент | Шале, Брайтхорн, Мюррен | 1870 | 0.018 0.02 0.978 0.975 | https://www.metmuseum.org/art/collection/search/12299
 01-18 | aic-186430 | Пьер Огюст Ренуар | Долина Овера на реке Уаза | после 1884 | 0.015 0.015 0.985 0.975 | https://www.artic.edu/artworks/186430
 01-19 | met-12759 | Джон Льюис Криммель | Зимняя сцена в Филадельфии | около 1812 | 0.008 0.01 0.992 0.99 | https://www.metmuseum.org/art/collection/search/12759
-01-20 | aic-14792 | Джон Сингер Сарджент | Оливы, Корфу | 1909 | 0.022 0.03 0.98 0.965 | https://www.artic.edu/artworks/14792
+01-20 | met-12119 | Джон Сингер Сарджент | Сады Боболи, Флоренция | около 1906 | 0.015 0.022 0.985 0.975 | https://www.metmuseum.org/art/collection/search/12119
 01-21 | met-11138 | Уинслоу Хомер | Берег и прибой, Нассау | 1899 | 0.015 0.017 0.985 0.978 | https://www.metmuseum.org/art/collection/search/11138
 01-22 | aic-133456 | Джон Сингер Сарджент | Терраса и сад в Таррагоне | около 1908 | 0.015 0.02 0.985 0.975 | https://www.artic.edu/artworks/133456
 01-23 | met-12042 | Джон Сингер Сарджент | Вид с горы Пилатус | 1870 | 0.03 0.04 0.97 0.965 | https://www.metmuseum.org/art/collection/search/12042
@@ -21,9 +21,9 @@
 01-28 | met-334087 | Анри Эдмон Кросс | Сад художника в Сен-Клере | 1904–1905 | 0.008 0.008 0.99 0.99 | https://www.metmuseum.org/art/collection/search/334087
 01-29 | aic-272570 | Жорж Санд | Пейзаж с речным ущельем | 1860-е | 0.022 0.03 0.985 0.965 | https://www.artic.edu/artworks/272570
 01-30 | aic-16800 | Уинслоу Хомер | Мальчик в лодке, Глостер | 1880–1881 | 0.017 0.022 0.985 0.975 | https://www.artic.edu/artworks/16800
-01-31 | met-12119 | Джон Сингер Сарджент | Сады Боболи, Флоренция | около 1906 | 0.015 0.022 0.985 0.975 | https://www.metmuseum.org/art/collection/search/12119
 
-# Tried and left out: drab, dark and very tall, figures cut into several parts
+# Tried and left out: drab, dark and very tall, or cut into awkward parts
 # aic-115197 | Элизабет Мюррей | Деревня Килкенни, вид со скал | 1843 | 0.02 0.025 0.98 0.965 | https://www.artic.edu/artworks/115197
 # aic-192876 | Питер де Уинт | Лесной пейзаж с рекой | 1839–1840 | 0.107 0.04 0.888 0.925 | https://www.artic.edu/artworks/192876
 # aic-16812 | Уинслоу Хомер | Дозор, побережье Мэна | 1894 | 0.006 0.008 0.994 0.992 | https://www.artic.edu/artworks/16812
+# aic-14792 | Джон Сингер Сарджент | Оливы, Корфу | 1909 | 0.022 0.03 0.98 0.965 | https://www.artic.edu/artworks/14792
