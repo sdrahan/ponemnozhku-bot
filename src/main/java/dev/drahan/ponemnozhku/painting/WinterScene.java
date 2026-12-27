@@ -1,5 +1,11 @@
 package dev.drahan.ponemnozhku.painting;
 
+import static dev.drahan.ponemnozhku.painting.Shapes.BOTTOM;
+import static dev.drahan.ponemnozhku.painting.Shapes.LEFT;
+import static dev.drahan.ponemnozhku.painting.Shapes.RIGHT;
+import static dev.drahan.ponemnozhku.painting.Shapes.between;
+import static dev.drahan.ponemnozhku.painting.Shapes.line;
+
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -16,10 +22,6 @@ import java.util.function.DoubleUnaryOperator;
 
 /** Snowy mountains, a frozen stream and firs. Snow is mostly bare paper with blue shadows. */
 final class WinterScene implements Scene {
-
-    private static final int LEFT = 45;
-    private static final int RIGHT = Sheet.WIDTH - 45;
-    private static final int BOTTOM = 757;
 
     /** Colours that belong together: upper sky, sky at the horizon, sun, shadows on snow. */
     private record Light(int sky, int horizon, int sun, int shadow) {
@@ -70,7 +72,7 @@ final class WinterScene implements Scene {
         double sunX = 400 + random.nextInt(330);
         double sunY = 125 + random.nextInt(55);
         sun = new Ellipse2D.Double(sunX - 52, sunY - 52, 104, 104);
-        birds = birds(sunX > 560 ? sunX - 260 : sunX + 210, sunY + 10 + random.nextInt(40));
+        birds = Shapes.birds(sunX > 560 ? sunX - 260 : sunX + 210, sunY + 10 + random.nextInt(40));
 
         double[][] places = {{128, 662, 265}, {214, 676, 185}, {94, 706, 140}, {880, 655, 215}, {962, 676, 300},
                 {812, 646, 130}};
@@ -295,23 +297,9 @@ final class WinterScene implements Scene {
         return sun.getCenterX() < Sheet.WIDTH / 2.0 ? 1 : -1;
     }
 
-    private static Path2D line(DoubleUnaryOperator top) {
-        Path2D path = new Path2D.Double();
-        path.moveTo(LEFT, top.applyAsDouble(LEFT));
-        for (int x = LEFT + 5; x <= RIGHT; x += 5) {
-            path.lineTo(x, top.applyAsDouble(x));
-        }
-        return path;
-    }
-
     /** The area between two lines, with the big firs left out so that they stay white until painted. */
     private Area band(DoubleUnaryOperator top, DoubleUnaryOperator bottom) {
-        Path2D path = line(top);
-        for (int x = RIGHT; x >= LEFT; x -= 5) {
-            path.lineTo(x, bottom.applyAsDouble(x));
-        }
-        path.closePath();
-        Area area = new Area(path);
+        Area area = Shapes.band(top, bottom);
         area.subtract(treeArea);
         return area;
     }
@@ -326,20 +314,6 @@ final class WinterScene implements Scene {
         path.curveTo(592, 620, 612, 630, 660, 646);
         path.curveTo(765, 690, 645, 712, 650, BOTTOM + 4);
         path.closePath();
-        return path;
-    }
-
-    private static Path2D birds(double x, double y) {
-        Path2D path = new Path2D.Double();
-        double[][] birds = {{0, 0, 15}, {42, -23, 11}, {78, 7, 9}};
-        for (double[] bird : birds) {
-            double bx = x + bird[0];
-            double by = y + bird[1];
-            double wing = bird[2];
-            path.moveTo(bx - wing, by - wing * 0.4);
-            path.quadTo(bx - wing * 0.4, by - wing * 0.7, bx, by);
-            path.quadTo(bx + wing * 0.4, by - wing * 0.7, bx + wing, by - wing * 0.4);
-        }
         return path;
     }
 
@@ -364,9 +338,5 @@ final class WinterScene implements Scene {
         }
         path.closePath();
         return path;
-    }
-
-    private static float between(float low, float value, float high) {
-        return Math.max(low, Math.min(high, value));
     }
 }

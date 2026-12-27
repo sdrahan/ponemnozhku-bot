@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -32,10 +33,21 @@ class PainterTest {
 
     @Test
     void everyPartChangesThePicture() {
-        byte[] sketch = painter.paint(DAY, new Picture(Set.of(), false));
-        for (Part part : Part.values()) {
-            assertThat(painter.paint(DAY, new Picture(Set.of(part), false))).isNotEqualTo(sketch);
+        for (LocalDate day : List.of(DAY, LocalDate.of(2027, 4, 10))) {
+            byte[] sketch = painter.paint(day, new Picture(Set.of(), false));
+            for (Part part : Part.values()) {
+                assertThat(painter.paint(day, new Picture(Set.of(part), false))).as("%s on %s", part, day)
+                        .isNotEqualTo(sketch);
+            }
         }
+    }
+
+    @Test
+    void showsSnowInWinterOnly() {
+        assertThat(Scene.on(LocalDate.of(2028, 2, 29))).isInstanceOf(WinterScene.class);
+        assertThat(Scene.on(LocalDate.of(2028, 3, 1))).isInstanceOf(SpringScene.class);
+        assertThat(Scene.on(LocalDate.of(2028, 11, 30))).isInstanceOf(SpringScene.class);
+        assertThat(Scene.on(LocalDate.of(2028, 12, 1))).isInstanceOf(WinterScene.class);
     }
 
     @Test

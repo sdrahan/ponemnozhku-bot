@@ -7,9 +7,13 @@ import java.util.List;
 /** What there is to paint on one date. */
 interface Scene {
 
-    /** Which scene a date gets. Winter is the only one so far; other seasons plug in here. */
+    /**
+     * Which scene a date gets. Summer and autumn have none of their own yet and borrow the green one; they plug in
+     * here.
+     */
     static Scene on(LocalDate date) {
-        return new WinterScene(date);
+        int month = date.getMonthValue();
+        return month >= 3 && month <= 11 ? new SpringScene(date) : new WinterScene(date);
     }
 
     void sketch(Graphics2D pencil);

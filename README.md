@@ -41,8 +41,8 @@ can run side by side.
 | --- | --- |
 | Everything the bot says | `bot/Texts` |
 | Morning and evening time, time zone | `application.yaml` |
-| Colours and shapes of the picture | `painting/WinterScene` |
-| Another season | a new `Scene`, chosen in `Scene.on` |
+| Colours and shapes of the picture | `painting/WinterScene` (December to February), `painting/SpringScene` (the rest) |
+| Summer or autumn, which borrow the spring scene so far | a new `Scene`, chosen in `Scene.on` |
 | How paint and pencil behave | `painting/Sheet` |
 | Which real painting belongs to which day | `resources/paintings/index.txt` |
 | How a real painting is revealed | `painting/RealPainting`, `painting/Regions` |
