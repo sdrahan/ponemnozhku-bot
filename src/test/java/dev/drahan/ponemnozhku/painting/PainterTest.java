@@ -7,7 +7,9 @@ import java.awt.Color;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,19 @@ class PainterTest {
         assertThat(shown.getRed()).isCloseTo(original.getRed(), within(8));
         assertThat(shown.getGreen()).isCloseTo(original.getGreen(), within(8));
         assertThat(shown.getBlue()).isCloseTo(original.getBlue(), within(8));
+    }
+
+    /** A missing file would show the painted scene without any error, so this is the place to notice it. */
+    @Test
+    void everyLineOfTheIndexHasItsPreparedImageAndADayOfItsOwn() {
+        var gallery = new Gallery();
+        var days = new HashSet<MonthDay>();
+        for (Gallery.Entry entry : Gallery.index("/paintings/")) {
+            String file = entry.painting().file();
+            assertThat(days.add(entry.day())).as("only one painting on %s", entry.day()).isTrue();
+            assertThat(gallery.image(entry.painting())).as(file).hasValueSatisfying(image ->
+                    assertThat(Math.max(image.getWidth(), image.getHeight())).as(file).isEqualTo(1028));
+        }
     }
 
     @Test

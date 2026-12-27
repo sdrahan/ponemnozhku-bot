@@ -1,29 +1,29 @@
 # Which painting belongs to which day of the year. A date without a line, or without its image, gets the painted scene.
-# The images are not in git: PreparePaintings (test sources) makes them from the museums' downloads.
+# How to add paintings: docs/paintings.md
 # day | file | artist | title | year | crop: left top right bottom | museum record
-01-11 | met-16577 | Генри Фаррер | Зимний пейзаж в лунном свете | 1869 | 0.026 0.018 0.985 0.985 | https://www.metmuseum.org/art/collection/search/16577
-01-12 | aic-16779 | Уинслоу Хомер | Буря уходит, побережье Мэна | 1894 | 0.006 0.006 0.994 0.994 | https://www.artic.edu/artworks/16779
-01-13 | aic-39008 | Джордж Пайн | Главная улица, Итон | около 1845 | 0.018 0.03 0.978 0.94 | https://www.artic.edu/artworks/39008
-01-14 | met-11376 | Джон Ла Фарж | Шиповник и ирисы | 1887 | 0.065 0.05 0.925 0.875 | https://www.metmuseum.org/art/collection/search/11376
-01-15 | met-335206 | Абрахам Радемакер | Снегопад в голландском городе | XVIII век | 0.022 0.03 0.98 0.968 | https://www.metmuseum.org/art/collection/search/335206
-01-16 | aic-16797 | Уинслоу Хомер | Одинокая лодка, Адирондак | 1892 | 0.006 0.01 0.99 0.985 | https://www.artic.edu/artworks/16797
-01-17 | met-12299 | Джон Сингер Сарджент | Шале, Брайтхорн, Мюррен | 1870 | 0.018 0.02 0.978 0.975 | https://www.metmuseum.org/art/collection/search/12299
-01-18 | aic-186430 | Пьер Огюст Ренуар | Долина Овера на реке Уаза | после 1884 | 0.015 0.015 0.985 0.975 | https://www.artic.edu/artworks/186430
-01-19 | met-12759 | Джон Льюис Криммель | Зимняя сцена в Филадельфии | около 1812 | 0.008 0.01 0.992 0.99 | https://www.metmuseum.org/art/collection/search/12759
-01-20 | met-12119 | Джон Сингер Сарджент | Сады Боболи, Флоренция | около 1906 | 0.015 0.022 0.985 0.975 | https://www.metmuseum.org/art/collection/search/12119
-01-21 | met-11138 | Уинслоу Хомер | Берег и прибой, Нассау | 1899 | 0.015 0.017 0.985 0.978 | https://www.metmuseum.org/art/collection/search/11138
-01-22 | aic-133456 | Джон Сингер Сарджент | Терраса и сад в Таррагоне | около 1908 | 0.015 0.02 0.985 0.975 | https://www.artic.edu/artworks/133456
-01-23 | met-12042 | Джон Сингер Сарджент | Вид с горы Пилатус | 1870 | 0.03 0.04 0.97 0.965 | https://www.metmuseum.org/art/collection/search/12042
-01-24 | aic-30925 | Ричард Паркс Бонингтон | Французский город, дома и река | 1820-е | 0.02 0.02 0.975 0.98 | https://www.artic.edu/artworks/30925
-01-25 | met-11121 | Уинслоу Хомер | Цветник и бунгало, Бермуды | 1899 | 0.022 0.02 0.982 0.978 | https://www.metmuseum.org/art/collection/search/11121
-01-26 | aic-16800 | Уинслоу Хомер | Мальчик в лодке, Глостер | 1880–1881 | 0.017 0.022 0.985 0.975 | https://www.artic.edu/artworks/16800
-01-27 | aic-115125 | Элизабет Мюррей | Сад в Клифтон-Холле | 1845 | 0.018 0.03 0.985 0.965 | https://www.artic.edu/artworks/115125
-01-28 | met-334087 | Анри Эдмон Кросс | Сад художника в Сен-Клере | 1904–1905 | 0.008 0.008 0.99 0.99 | https://www.metmuseum.org/art/collection/search/334087
-01-29 | aic-272570 | Жорж Санд | Пейзаж с речным ущельем | 1860-е | 0.022 0.03 0.985 0.965 | https://www.artic.edu/artworks/272570
+01-01 | met-16577 | Генри Фаррер | Зимний пейзаж в лунном свете | 1869 | 0.026 0.018 0.985 0.985 | https://www.metmuseum.org/art/collection/search/16577
+01-02 | aic-16779 | Уинслоу Хомер | Буря уходит, побережье Мэна | 1894 | 0.006 0.006 0.994 0.994 | https://www.artic.edu/artworks/16779
+01-03 | aic-39008 | Джордж Пайн | Главная улица, Итон | около 1845 | 0.018 0.03 0.978 0.94 | https://www.artic.edu/artworks/39008
+01-04 | met-11376 | Джон Ла Фарж | Шиповник и ирисы | 1887 | 0.065 0.05 0.925 0.875 | https://www.metmuseum.org/art/collection/search/11376
+01-05 | met-335206 | Абрахам Радемакер | Снегопад в голландском городе | XVIII век | 0.022 0.03 0.98 0.968 | https://www.metmuseum.org/art/collection/search/335206
+01-06 | aic-16797 | Уинслоу Хомер | Одинокая лодка, Адирондак | 1892 | 0.006 0.01 0.99 0.985 | https://www.artic.edu/artworks/16797
+01-07 | met-12299 | Джон Сингер Сарджент | Шале, Брайтхорн, Мюррен | 1870 | 0.018 0.02 0.978 0.975 | https://www.metmuseum.org/art/collection/search/12299
+01-08 | aic-186430 | Пьер Огюст Ренуар | Долина Овера на реке Уаза | после 1884 | 0.015 0.015 0.985 0.975 | https://www.artic.edu/artworks/186430
+01-09 | met-12759 | Джон Льюис Криммель | Зимняя сцена в Филадельфии | около 1812 | 0.008 0.01 0.992 0.99 | https://www.metmuseum.org/art/collection/search/12759
+01-10 | met-12119 | Джон Сингер Сарджент | Сады Боболи, Флоренция | около 1906 | 0.015 0.022 0.985 0.975 | https://www.metmuseum.org/art/collection/search/12119
+01-11 | met-11138 | Уинслоу Хомер | Берег и прибой, Нассау | 1899 | 0.015 0.017 0.985 0.978 | https://www.metmuseum.org/art/collection/search/11138
+01-12 | aic-133456 | Джон Сингер Сарджент | Терраса и сад в Таррагоне | около 1908 | 0.015 0.02 0.985 0.975 | https://www.artic.edu/artworks/133456
+01-13 | met-12042 | Джон Сингер Сарджент | Вид с горы Пилатус | 1870 | 0.03 0.04 0.97 0.965 | https://www.metmuseum.org/art/collection/search/12042
+01-14 | aic-30925 | Ричард Паркс Бонингтон | Французский город, дома и река | 1820-е | 0.02 0.02 0.975 0.98 | https://www.artic.edu/artworks/30925
+01-15 | met-11121 | Уинслоу Хомер | Цветник и бунгало, Бермуды | 1899 | 0.022 0.02 0.982 0.978 | https://www.metmuseum.org/art/collection/search/11121
+01-16 | aic-16800 | Уинслоу Хомер | Мальчик в лодке, Глостер | 1880–1881 | 0.017 0.022 0.985 0.975 | https://www.artic.edu/artworks/16800
+01-17 | aic-115125 | Элизабет Мюррей | Сад в Клифтон-Холле | 1845 | 0.018 0.03 0.985 0.965 | https://www.artic.edu/artworks/115125
+01-18 | met-334087 | Анри Эдмон Кросс | Сад художника в Сен-Клере | 1904–1905 | 0.008 0.008 0.99 0.99 | https://www.metmuseum.org/art/collection/search/334087
+01-19 | aic-272570 | Жорж Санд | Пейзаж с речным ущельем | 1860-е | 0.022 0.03 0.985 0.965 | https://www.artic.edu/artworks/272570
 
-# Tried and left out: drab, dark and very tall, or cut into awkward parts
-# aic-115197 | Элизабет Мюррей | Деревня Килкенни, вид со скал | 1843 | 0.02 0.025 0.98 0.965 | https://www.artic.edu/artworks/115197
-# aic-192876 | Питер де Уинт | Лесной пейзаж с рекой | 1839–1840 | 0.107 0.04 0.888 0.925 | https://www.artic.edu/artworks/192876
-# aic-16812 | Уинслоу Хомер | Дозор, побережье Мэна | 1894 | 0.006 0.008 0.994 0.992 | https://www.artic.edu/artworks/16812
-# aic-14792 | Джон Сингер Сарджент | Оливы, Корфу | 1909 | 0.022 0.03 0.98 0.965 | https://www.artic.edu/artworks/14792
-# aic-16823 | Уинслоу Хомер | Пороги на реке Гудзон, Адирондак | 1894 | 0.006 0.008 0.994 0.992 | https://www.artic.edu/artworks/16823
+# Tried and left out, with the reason
+# aic-115197 | Элизабет Мюррей | Деревня Килкенни, вид со скал | 1843 | 0.02 0.025 0.98 0.965 | https://www.artic.edu/artworks/115197 | drab
+# aic-192876 | Питер де Уинт | Лесной пейзаж с рекой | 1839–1840 | 0.107 0.04 0.888 0.925 | https://www.artic.edu/artworks/192876 | dark and very tall
+# aic-16812 | Уинслоу Хомер | Дозор, побережье Мэна | 1894 | 0.006 0.008 0.994 0.992 | https://www.artic.edu/artworks/16812 | figures cut into several parts
+# aic-14792 | Джон Сингер Сарджент | Оливы, Корфу | 1909 | 0.022 0.03 0.98 0.965 | https://www.artic.edu/artworks/14792 | blotchy parts
+# aic-16823 | Уинслоу Хомер | Пороги на реке Гудзон, Адирондак | 1894 | 0.006 0.008 0.994 0.992 | https://www.artic.edu/artworks/16823 | too dark for the pale finish

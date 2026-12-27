@@ -39,5 +39,5 @@ deploy.local.env
 deploy.reference.sh
 docs/HANDOFF.md
 
-# Downloaded paintings: only the index is in git
-src/main/resources/paintings/*.jpg
+# The museums' original images; the prepared ones are in src/main/resources/paintings
+paintings-originals/

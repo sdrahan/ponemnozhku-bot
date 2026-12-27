@@ -55,10 +55,8 @@ To see a change to the picture without the bot, run `PicturePreview` (in the tes
 
 ### Real paintings
 
-Each day of the year can have a real public domain painting; other days get a painted scene. The index is in git, the
-images are not. Put the museum's file into a folder under the name given in the index and run `PreparePaintings` (test
-sources) with that folder: it crops and shrinks the images into `src/main/resources/paintings`, from where they go into
-the jar, and writes one contact sheet per painting to `target/paintings`. A build without the images still works.
+Some days have a real public domain painting instead of a painted scene. [docs/paintings.md](docs/paintings.md) explains
+how that works and how to add more.
 
 ## Deploy
 

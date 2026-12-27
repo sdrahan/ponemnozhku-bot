@@ -15,12 +15,13 @@ import javax.imageio.ImageIO;
 
 /**
  * Not a test: run it after adding a painting to the index. It crops and shrinks the museums' images into the resources
- * and writes a contact sheet for each to target/paintings, to see whether the painting splits well. The argument is
- * the folder with the downloaded images.
+ * and writes contact sheets to target/paintings, to see whether each painting splits well. Index lines without an
+ * image in the folder given as argument are left as they are. See docs/paintings.md.
  */
 class PreparePaintings {
 
     private static final int LONG_SIDE = 1028;
+    private static final int PAINTINGS_PER_PAGE = 6;
     private static final File RESOURCES = new File("src/main/resources/paintings");
     private static final File SHEETS = new File("target/paintings");
 
@@ -29,18 +30,33 @@ class PreparePaintings {
 
     public static void main(String[] args) throws IOException {
         SHEETS.mkdirs();
+        var overview = new ArrayList<Shot>();
+        int page = 1;
         for (Gallery.Entry entry : Gallery.index("/paintings/")) {
             String name = entry.painting().file();
             var download = new File(args[0], name + ".jpg");
             if (!download.exists()) {
-                System.out.println("No image for " + name);
                 continue;
             }
             Files.write(new File(RESOURCES, name + ".jpg").toPath(),
                     Painter.jpeg(prepare(ImageIO.read(download), entry.crop())));
             var painting = new RealPainting(ImageIO.read(new File(RESOURCES, name + ".jpg")), name.hashCode());
-            write(shots(painting), 4, 640, entry.day().toString().substring(2) + "  " + entry.painting().title(),
-                    new File(SHEETS, name + ".jpg"));
+            List<Shot> shots = shots(painting);
+            String title = entry.day().toString().substring(2) + "  " + entry.painting().title();
+            write(shots, 4, 640, title, new File(SHEETS, name + ".jpg"));
+            System.out.println(title + ": " + name);
+
+            overview.add(new Shot(title, shots.get(1).image));
+            overview.add(new Shot("Parts 1, 3, 5", shots.get(2).image));
+            overview.add(new Shot("Parts 1, 3, 5, end of day", shots.get(3).image));
+            overview.add(new Shot("Finished", shots.getLast().image));
+            if (overview.size() == 4 * PAINTINGS_PER_PAGE) {
+                write(overview, 4, 480, "Overview " + page, new File(SHEETS, "overview-" + page++ + ".jpg"));
+                overview.clear();
+            }
+        }
+        if (!overview.isEmpty()) {
+            write(overview, 4, 480, "Overview " + page, new File(SHEETS, "overview-" + page + ".jpg"));
         }
     }
 
@@ -102,9 +118,8 @@ class PreparePaintings {
     }
 
     private static void write(List<Shot> shots, int columns, int cell, String title, File file) throws IOException {
-        BufferedImage first = shots.get(1).image;
-        int cellWidth = first.getWidth() >= first.getHeight() ? cell : cell * first.getWidth() / first.getHeight();
-        int cellHeight = cellWidth * first.getHeight() / first.getWidth();
+        int cellHeight = shots.stream().mapToInt(shot -> Math.min(cell, height(shot, cell))).max().orElseThrow();
+        int cellWidth = cell;
         int gap = 16;
         int label = 40;
         int rows = (shots.size() + columns - 1) / columns;
@@ -123,9 +138,15 @@ class PreparePaintings {
             int x = gap + i % columns * (cellWidth + gap);
             int y = 60 + i / columns * (cellHeight + label + gap);
             g.drawString(shots.get(i).label, x, y + 27);
-            g.drawImage(shots.get(i).image, x, y + label, cellWidth, cellHeight, null);
+            int height = Math.min(cellHeight, height(shots.get(i), cell));
+            int width = height * shots.get(i).image.getWidth() / shots.get(i).image.getHeight();
+            g.drawImage(shots.get(i).image, x, y + label, width, height, null);
         }
         g.dispose();
         ImageIO.write(sheet, "jpg", file);
+    }
+
+    private static int height(Shot shot, int width) {
+        return width * shot.image.getHeight() / shot.image.getWidth();
     }
 }
