@@ -21,7 +21,7 @@ public class Painter {
 
     /** Returns a JPEG image. */
     public byte[] paint(LocalDate date, Picture picture) {
-        Scene scene = new WinterScene(date);
+        Scene scene = Scene.on(date);
         Sheet sheet = new Sheet((int) (date.toEpochDay() * 31));
         sheet.pencil(scene::sketch);
         for (Part part : Part.values()) {
