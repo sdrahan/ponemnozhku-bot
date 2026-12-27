@@ -3,6 +3,10 @@ package dev.drahan.ponemnozhku.bot;
 import dev.drahan.ponemnozhku.BotProperties;
 import dev.drahan.ponemnozhku.domain.Habit;
 import dev.drahan.ponemnozhku.domain.Schedule;
+import dev.drahan.ponemnozhku.painting.Assignment;
+import dev.drahan.ponemnozhku.painting.Painter;
+import dev.drahan.ponemnozhku.painting.Part;
+import dev.drahan.ponemnozhku.painting.Picture;
 import dev.drahan.ponemnozhku.store.Day;
 import dev.drahan.ponemnozhku.store.Days;
 import dev.drahan.ponemnozhku.store.Habits;
@@ -12,7 +16,10 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -20,7 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The daily messages and the evening nudge. The database holds the truth and the chat follows it: a change marks days
- * as stale, and a stale day is redrawn until Telegram has accepted it.
+ * as stale, and a stale day is redrawn until Telegram has accepted it. Text and buttons change at once; the picture
+ * takes longer and follows through {@link #nextPicture} and {@link #pictureShown}.
  */
 @Component
 class DayBoard {
@@ -31,15 +39,17 @@ class DayBoard {
     private final Days days;
     private final Habits habits;
     private final Telegram telegram;
+    private final Painter painter;
     private final TransactionTemplate transaction;
     private final BotProperties properties;
     private final Clock clock;
 
-    DayBoard(Days days, Habits habits, Telegram telegram, TransactionTemplate transaction, BotProperties properties,
-            Clock clock) {
+    DayBoard(Days days, Habits habits, Telegram telegram, Painter painter, TransactionTemplate transaction,
+            BotProperties properties, Clock clock) {
         this.days = days;
         this.habits = habits;
         this.telegram = telegram;
+        this.painter = painter;
         this.transaction = transaction;
         this.properties = properties;
         this.clock = clock;
@@ -85,19 +95,57 @@ class DayBoard {
     void onHabitsChanged(long userId) {
         LocalDate today = LocalDate.now(clock);
         days.find(userId, today).ifPresent(day -> transaction.executeWithoutResult(status -> {
-            Set<Long> due = dueOn(userId, today).stream().map(Habit::id).collect(Collectors.toSet());
-            for (Habit shown : days.habits(day.id())) {
-                if (!due.remove(shown.id()) && !habits.isChecked(shown.id(), today)) {
-                    days.removeHabit(day.id(), shown.id());
-                }
-            }
-            due.forEach(id -> days.addHabit(day.id(), id));
+            Map<Long, Set<Part>> shares = days.shares(day.id());
+            Set<Long> marked = shares.keySet().stream().filter(id -> habits.isChecked(id, today))
+                    .collect(Collectors.toSet());
+            List<Long> due = dueOn(userId, today).stream().map(Habit::id).toList();
+            due.stream().filter(id -> !shares.containsKey(id)).forEach(id -> Assignment.add(shares, id, marked));
+            List.copyOf(shares.keySet()).stream().filter(id -> !due.contains(id) && !marked.contains(id))
+                    .forEach(id -> Assignment.remove(shares, id, marked));
+            days.saveShares(day.id(), shares);
         }));
         days.markStaleFrom(userId, today.minusDays(1));
         days.stale(userId).forEach(this::redraw);
         if (!LocalDateTime.now(clock).toLocalTime().isBefore(properties.morningTime())) {
             sendIfMissing(userId, today);
         }
+    }
+
+    /** A picture in the chat that is out of date, with everything needed to replace it. */
+    record PictureJob(Day day, Picture picture, String caption, List<List<Button>> buttons) {
+    }
+
+    Optional<PictureJob> nextPicture(long userId) {
+        return days.open(userId).stream().filter(day -> day.messageId() != null)
+                .filter(day -> !picture(day).describe().equals(day.picture()))
+                .map(day -> new PictureJob(day, picture(day), text(day), buttons(day))).findFirst();
+    }
+
+    /** Call after the picture was replaced. If anything changed in the meantime, the latest state is shown again. */
+    void pictureShown(PictureJob job) {
+        days.setPicture(job.day().id(), job.picture().describe());
+        days.find(job.day().userId(), job.day().id()).ifPresent(day -> {
+            if (day.closed()) {
+                close(day);
+            } else if (!text(day).equals(job.caption()) || !buttons(day).equals(job.buttons())) {
+                redraw(day);
+            }
+        });
+    }
+
+    private Picture picture(Day day) {
+        Map<Long, Set<Part>> shares = days.shares(day.id());
+        if (!shares.isEmpty() && shares.values().stream().allMatch(Set::isEmpty)) {
+            shares = Assignment.forDay(day.date(), shares.keySet()); // a day from before there were pictures
+            days.saveShares(day.id(), shares);
+        }
+        Set<Part> painted = EnumSet.noneOf(Part.class);
+        shares.forEach((habitId, parts) -> {
+            if (habits.isChecked(habitId, day.date())) {
+                painted.addAll(parts);
+            }
+        });
+        return new Picture(painted, day.date().isBefore(LocalDate.now(clock)));
     }
 
     private List<Habit> dueOn(long userId, LocalDate date) {
@@ -111,13 +159,17 @@ class DayBoard {
             if (due.isEmpty()) {
                 return;
             }
-            day = days.create(userId, today, due);
+            day = days.create(userId, today,
+                    Assignment.forDay(today, due.stream().map(Habit::id).toList()));
         }
         if (day.messageId() != null) {
             return;
         }
+        Picture picture = picture(day);
+        byte[] image = painter.paint(day.date(), picture);
         // A crash between these two lines sends the message again: better a rare duplicate than a lost day.
-        days.setMessage(day.id(), telegram.send(userId, text(day), buttons(day)));
+        long messageId = telegram.sendPicture(userId, image, text(day), buttons(day));
+        days.setMessage(day.id(), messageId, picture.describe());
         days.markFresh(day.id());
         if (!LocalDateTime.now(clock).toLocalTime().isBefore(properties.eveningTime())) {
             days.setNudged(day.id(), day.nudgeMessageId());
@@ -125,10 +177,12 @@ class DayBoard {
     }
 
     private void redraw(Day day) {
-        if (day.messageId() != null && !telegram.edit(day.userId(), day.messageId(), text(day), buttons(day))
+        // Without a picture this is still a text message; replacing the picture will bring everything up to date.
+        if (day.messageId() != null && day.picture() != null
+                && !telegram.editCaption(day.userId(), day.messageId(), text(day), buttons(day))
                 && day.date().equals(LocalDate.now(clock))) {
             // She deleted today's message. She is active right now, so give her a new one.
-            days.setMessage(day.id(), null);
+            days.setMessage(day.id(), null, null);
             sendIfMissing(day.userId(), day.date());
         }
         if (day.nudgeMessageId() != null) {
@@ -144,7 +198,14 @@ class DayBoard {
 
     private void close(Day day) {
         if (day.messageId() != null) {
-            telegram.edit(day.userId(), day.messageId(), text(day), NO_BUTTONS);
+            Picture picture = picture(day);
+            if (picture.describe().equals(day.picture())) {
+                telegram.editCaption(day.userId(), day.messageId(), text(day), NO_BUTTONS);
+            } else {
+                telegram.editPicture(day.userId(), day.messageId(), painter.paint(day.date(), picture), text(day),
+                        NO_BUTTONS);
+                days.setPicture(day.id(), picture.describe());
+            }
         }
         days.close(day.id());
     }

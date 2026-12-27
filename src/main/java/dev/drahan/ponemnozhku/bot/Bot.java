@@ -1,11 +1,15 @@
 package dev.drahan.ponemnozhku.bot;
 
 import dev.drahan.ponemnozhku.BotProperties;
+import dev.drahan.ponemnozhku.bot.DayBoard.PictureJob;
+import dev.drahan.ponemnozhku.painting.Painter;
 import dev.drahan.ponemnozhku.store.Users;
 import dev.drahan.ponemnozhku.telegram.Telegram;
 import dev.drahan.ponemnozhku.telegram.TelegramException;
 import dev.drahan.ponemnozhku.telegram.Update;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -21,16 +25,29 @@ public class Bot {
     private final HabitDialogue dialogue;
     private final Telegram telegram;
     private final BotProperties properties;
+    private final Painter painter;
+    private final Executor paintingExecutor;
 
-    Bot(Users users, DayBoard board, HabitDialogue dialogue, Telegram telegram, BotProperties properties) {
+    Bot(Users users, DayBoard board, HabitDialogue dialogue, Telegram telegram, BotProperties properties,
+            Painter painter, Executor paintingExecutor) {
         this.users = users;
         this.board = board;
         this.dialogue = dialogue;
         this.telegram = telegram;
         this.properties = properties;
+        this.painter = painter;
+        this.paintingExecutor = paintingExecutor;
     }
 
-    public synchronized void onUpdate(Update update) {
+    public void onUpdate(Update update) {
+        try {
+            handle(update);
+        } finally {
+            refreshPictures();
+        }
+    }
+
+    private synchronized void handle(Update update) {
         if (update.callbackQuery() != null) {
             onButton(update.callbackQuery());
         } else if (update.message() != null && update.message().from() != null) {
@@ -38,16 +55,54 @@ public class Bot {
         }
     }
 
-    public synchronized void tick() {
-        for (long userId : users.ids()) {
-            if (properties.allowedUserIds().contains(userId)) {
-                try {
-                    board.tick(userId);
-                } catch (TelegramException e) {
-                    log.warn("Will try again for user {}: {}", userId, e.getMessage());
-                } catch (RuntimeException e) {
-                    log.error("Tick failed for user {}", userId, e);
+    public void tick() {
+        tickUsers();
+        refreshPictures();
+    }
+
+    /** Runs beside the updates, so that painting and uploading never hold up a tap. */
+    private void refreshPictures() {
+        paintingExecutor.execute(() -> activeUsers().forEach(userId -> {
+            try {
+                Optional<PictureJob> job;
+                while ((job = nextPicture(userId)).isPresent()) {
+                    PictureJob picture = job.get();
+                    byte[] image = painter.paint(picture.day().date(), picture.picture());
+                    if (!nextPicture(userId).equals(job)) {
+                        continue; // Another tap came in: paint the newer state instead.
+                    }
+                    telegram.editPicture(userId, picture.day().messageId(), image, picture.caption(),
+                            picture.buttons());
+                    pictureShown(picture);
                 }
+            } catch (TelegramException e) {
+                log.warn("Picture for user {} will be tried again: {}", userId, e.getMessage());
+            } catch (RuntimeException e) {
+                log.error("Picture for user {} failed", userId, e);
+            }
+        }));
+    }
+
+    private synchronized Optional<PictureJob> nextPicture(long userId) {
+        return board.nextPicture(userId);
+    }
+
+    private synchronized void pictureShown(PictureJob job) {
+        board.pictureShown(job);
+    }
+
+    private List<Long> activeUsers() {
+        return users.ids().stream().filter(properties.allowedUserIds()::contains).toList();
+    }
+
+    private synchronized void tickUsers() {
+        for (long userId : activeUsers()) {
+            try {
+                board.tick(userId);
+            } catch (TelegramException e) {
+                log.warn("Will try again for user {}: {}", userId, e.getMessage());
+            } catch (RuntimeException e) {
+                log.error("Tick failed for user {}", userId, e);
             }
         }
     }

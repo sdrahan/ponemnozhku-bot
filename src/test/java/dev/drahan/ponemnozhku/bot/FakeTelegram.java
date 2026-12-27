@@ -9,7 +9,8 @@ import java.util.TreeMap;
 /** A chat in memory, showing what the user would see. */
 class FakeTelegram implements Telegram {
 
-    record Sent(long id, long chatId, String text, List<List<Button>> buttons) {
+    /** The picture is what {@code FakePainter} wrote, or null for a text message. */
+    record Sent(long id, long chatId, String text, List<List<Button>> buttons, String picture) {
         List<String> labels() {
             return buttons.stream().flatMap(List::stream).map(Button::text).toList();
         }
@@ -25,11 +26,13 @@ class FakeTelegram implements Telegram {
     private long nextId = 1;
     int sentCount;
     boolean offline;
+    Runnable duringUpload = () -> { };
 
     void reset() {
         messages.clear();
         sentCount = 0;
         offline = false;
+        duringUpload = () -> { };
     }
 
     List<Sent> chat(long chatId) {
@@ -40,25 +43,68 @@ class FakeTelegram implements Telegram {
     public long send(long chatId, String text, List<List<Button>> buttons) {
         checkOnline();
         sentCount++;
-        put(nextId, chatId, text, buttons);
+        put(nextId, chatId, text, buttons, null);
         return nextId++;
     }
 
     @Override
     public boolean edit(long chatId, long messageId, String text, List<List<Button>> buttons) {
         checkOnline();
+        if (!messages.containsKey(messageId) || messages.get(messageId).picture() != null) {
+            return false;
+        }
+        put(messageId, chatId, text, buttons, null);
+        return true;
+    }
+
+    @Override
+    public long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons) {
+        checkOnline();
+        sentCount++;
+        put(nextId, chatId, caption, buttons, new String(jpeg));
+        return nextId++;
+    }
+
+    @Override
+    public boolean editCaption(long chatId, long messageId, String caption, List<List<Button>> buttons) {
+        checkOnline();
+        Sent old = messages.get(messageId);
+        if (old == null || old.picture() == null) {
+            return false;
+        }
+        put(messageId, chatId, caption, buttons, old.picture());
+        return true;
+    }
+
+    @Override
+    public boolean editPicture(long chatId, long messageId, byte[] jpeg, String caption,
+            List<List<Button>> buttons) {
+        checkOnline();
         if (!messages.containsKey(messageId)) {
             return false;
         }
-        put(messageId, chatId, text, buttons);
+        Runnable meanwhile = duringUpload;
+        duringUpload = () -> { };
+        meanwhile.run();
+        put(messageId, chatId, caption, buttons, new String(jpeg));
         return true;
+    }
+
+    /** Turns a message into the plain text it would have been before there were pictures. */
+    void stripPicture(long messageId) {
+        Sent old = messages.get(messageId);
+        put(messageId, old.chatId(), old.text(), old.buttons(), null);
     }
 
     @Override
     public boolean removeButtons(long chatId, long messageId) {
         checkOnline();
         Sent old = messages.get(messageId);
-        return old != null && edit(chatId, messageId, old.text(), List.of());
+        if (old == null) {
+            return false;
+        }
+        put(messageId, chatId, old.text(), List.of(), old.picture());
+        return true;
     }
 
     @Override
@@ -72,13 +118,13 @@ class FakeTelegram implements Telegram {
         checkOnline();
     }
 
-    private void put(long id, long chatId, String text, List<List<Button>> buttons) {
+    private void put(long id, long chatId, String text, List<List<Button>> buttons, String picture) {
         buttons.stream().flatMap(List::stream).forEach(b -> {
             if (b.callbackData().getBytes().length > 64) {
                 throw new AssertionError("Callback data too long: " + b.callbackData());
             }
         });
-        messages.put(id, new Sent(id, chatId, text, buttons));
+        messages.put(id, new Sent(id, chatId, text, buttons, picture));
     }
 
     private void checkOnline() {

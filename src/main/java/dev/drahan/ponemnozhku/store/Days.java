@@ -1,12 +1,18 @@
 package dev.drahan.ponemnozhku.store;
 
 import dev.drahan.ponemnozhku.domain.Habit;
+import dev.drahan.ponemnozhku.painting.Part;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.Collection;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +27,10 @@ public class Days {
     }
 
     @Transactional
-    public Day create(long userId, LocalDate date, Collection<Habit> habits) {
+    public Day create(long userId, LocalDate date, Map<Long, Set<Part>> shares) {
         jdbc.sql("INSERT INTO day_message (user_id, day) VALUES (?, ?)").param(userId).param(date).update();
         Day day = find(userId, date).orElseThrow();
-        habits.forEach(h -> addHabit(day.id(), h.id()));
+        saveShares(day.id(), shares);
         return day;
     }
 
@@ -41,6 +47,11 @@ public class Days {
     public List<Day> openBefore(long userId, LocalDate date) {
         return jdbc.sql("SELECT * FROM day_message WHERE user_id = ? AND day < ? AND NOT closed ORDER BY day")
                 .param(userId).param(date).query(Days::map).list();
+    }
+
+    public List<Day> open(long userId) {
+        return jdbc.sql("SELECT * FROM day_message WHERE user_id = ? AND NOT closed ORDER BY day DESC")
+                .param(userId).query(Days::map).list();
     }
 
     public List<Day> withNudgeBefore(long userId, LocalDate date) {
@@ -63,14 +74,27 @@ public class Days {
                 .param(dayId).query(Habits::map).list();
     }
 
-    public void addHabit(long dayId, long habitId) {
-        jdbc.sql("INSERT INTO day_habit (day_message_id, habit_id) VALUES (?, ?)")
-                .param(dayId).param(habitId).update();
+    /** Which parts of the picture each of the day's habits paints. */
+    public Map<Long, Set<Part>> shares(long dayId) {
+        Map<Long, Set<Part>> shares = new LinkedHashMap<>();
+        jdbc.sql("SELECT habit_id, parts FROM day_habit WHERE day_message_id = ? ORDER BY habit_id").param(dayId)
+                .query(rs -> {
+                    String parts = rs.getString("parts");
+                    shares.put(rs.getLong("habit_id"), parts == null || parts.isEmpty() ? EnumSet.noneOf(Part.class)
+                            : Arrays.stream(parts.split(",")).map(Part::valueOf)
+                                    .collect(Collectors.toCollection(() -> EnumSet.noneOf(Part.class))));
+                });
+        return shares;
     }
 
-    public void removeHabit(long dayId, long habitId) {
-        jdbc.sql("DELETE FROM day_habit WHERE day_message_id = ? AND habit_id = ?")
-                .param(dayId).param(habitId).update();
+    /** Replaces the day's habits and their parts. */
+    @Transactional
+    public void saveShares(long dayId, Map<Long, Set<Part>> shares) {
+        jdbc.sql("DELETE FROM day_habit WHERE day_message_id = ?").param(dayId).update();
+        shares.forEach((habitId, parts) -> jdbc.sql(
+                        "INSERT INTO day_habit (day_message_id, habit_id, parts) VALUES (?, ?, ?)")
+                .param(dayId).param(habitId)
+                .param(parts.stream().map(Part::name).collect(Collectors.joining(","))).update());
     }
 
     /** A change on one day also changes the yearly count shown on the open days after it. */
@@ -83,8 +107,13 @@ public class Days {
         jdbc.sql("UPDATE day_message SET stale = FALSE WHERE id = ?").param(dayId).update();
     }
 
-    public void setMessage(long dayId, Long messageId) {
-        jdbc.sql("UPDATE day_message SET message_id = ? WHERE id = ?").param(messageId).param(dayId).update();
+    public void setMessage(long dayId, Long messageId, String picture) {
+        jdbc.sql("UPDATE day_message SET message_id = ?, picture = ? WHERE id = ?")
+                .param(messageId).param(picture).param(dayId).update();
+    }
+
+    public void setPicture(long dayId, String picture) {
+        jdbc.sql("UPDATE day_message SET picture = ? WHERE id = ?").param(picture).param(dayId).update();
     }
 
     public void setNudged(long dayId, Long nudgeMessageId) {
@@ -99,6 +128,7 @@ public class Days {
     private static Day map(ResultSet rs, int row) throws SQLException {
         return new Day(rs.getLong("id"), rs.getLong("user_id"), rs.getObject("day", LocalDate.class),
                 rs.getObject("message_id", Long.class), rs.getBoolean("nudged"),
-                rs.getObject("nudge_message_id", Long.class), rs.getBoolean("closed"));
+                rs.getObject("nudge_message_id", Long.class), rs.getBoolean("closed"),
+                rs.getString("picture"));
     }
 }

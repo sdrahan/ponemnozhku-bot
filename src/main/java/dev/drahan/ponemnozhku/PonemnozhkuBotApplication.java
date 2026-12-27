@@ -1,6 +1,8 @@
 package dev.drahan.ponemnozhku;
 
 import java.time.Clock;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -19,5 +21,11 @@ public class PonemnozhkuBotApplication {
     @Bean
     Clock clock(BotProperties properties) {
         return Clock.system(properties.zone());
+    }
+
+    /** One picture at a time. */
+    @Bean
+    ExecutorService paintingExecutor() {
+        return Executors.newSingleThreadExecutor(Thread.ofPlatform().name("painting").factory());
     }
 }

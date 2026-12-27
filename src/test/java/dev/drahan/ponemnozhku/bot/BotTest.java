@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.drahan.ponemnozhku.TestcontainersConfiguration;
 import dev.drahan.ponemnozhku.bot.FakeTelegram.Sent;
 import dev.drahan.ponemnozhku.domain.Schedule;
+import dev.drahan.ponemnozhku.painting.Painter;
+import dev.drahan.ponemnozhku.painting.Picture;
 import dev.drahan.ponemnozhku.store.Habits;
 import dev.drahan.ponemnozhku.store.Users;
 import dev.drahan.ponemnozhku.telegram.TelegramException;
@@ -14,7 +16,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.AbstractExecutorService;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -242,6 +248,86 @@ class BotTest {
         assertThat(last().labels()).containsExactly("Тренировка · 2/100 (2%)");
     }
 
+    // --- The picture ---
+
+    @Test
+    void startsAsASketchAndIsPaintedAsHabitsAreMarked() {
+        habit("Английский", DAILY, 250);
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-01-25T08:00");
+        assertThat(last().picture()).isEmpty();
+        tap(last(), "Английский");
+        assertThat(parts(last())).hasSize(3);
+        tap(last(), "Дыхание");
+        assertThat(parts(last())).hasSize(6);
+        tap(last(), "Английский");
+        assertThat(parts(last())).hasSize(3);
+        assertThat(telegram.sentCount).isEqualTo(1);
+    }
+
+    @Test
+    void finishesTheDayInPaleColoursAndRepaintsWhatIsFilledInLater() {
+        habit("Английский", DAILY, 250);
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-01-25T08:00");
+        tap(last(), "Дыхание");
+        assertThat(last().picture()).doesNotContain("pale");
+        tickAt("2027-01-26T00:01");
+        assertThat(last().picture()).endsWith("+pale");
+        tap(last(), "Английский");
+        assertThat(parts(last())).hasSize(6);
+        assertThat(last().picture()).doesNotContain("pale");
+    }
+
+    @Test
+    void finishesAPictureEvenAfterDaysOfDowntime() {
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-01-25T08:00");
+        tickAt("2027-01-29T09:00");
+        assertThat(chat().getFirst().picture()).isEqualTo("+pale");
+        assertThat(chat().getFirst().labels()).isEmpty();
+    }
+
+    @Test
+    void showsTheLatestStateWhenSheTapsDuringTheUpload() {
+        habit("Английский", DAILY, 250);
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-01-25T08:00");
+        Sent message = last();
+        telegram.duringUpload = () -> tap(message, "Дыхание");
+        tap(message, "Английский");
+        assertThat(last().labels()).containsExactly("✓ Английский · 1/250 (1%)", "✓ Дыхание · 1/365 (1%)");
+        assertThat(last().text()).endsWith("Красиво вышло.");
+        assertThat(parts(last())).hasSize(6);
+    }
+
+    @Test
+    void sharesThePictureWithAHabitAddedDuringTheDay() {
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-01-25T08:00");
+        say("/add");
+        say("Бег");
+        tap(last(), "Каждый день");
+        say("300");
+        tap(chat().getFirst(), "Бег");
+        assertThat(parts(chat().getFirst())).hasSize(1);
+        tap(chat().getFirst(), "Дыхание");
+        assertThat(parts(chat().getFirst())).hasSize(6);
+    }
+
+    @Test
+    void addsAPictureToAMessageFromBeforeThereWerePictures() {
+        habit("Дыхание", DAILY, 365);
+        tickAt("2027-01-25T08:00");
+        telegram.stripPicture(last().id());
+        jdbc.sql("UPDATE day_message SET picture = NULL").update();
+        jdbc.sql("UPDATE day_habit SET parts = NULL").update();
+        tap(last(), "Дыхание");
+        assertThat(parts(last())).hasSize(6);
+        assertThat(last().labels()).containsExactly("✓ Дыхание · 1/365 (1%)");
+        assertThat(telegram.sentCount).isEqualTo(1);
+    }
+
     // --- Managing habits ---
 
     @Test
@@ -417,6 +503,10 @@ class BotTest {
         bot.onUpdate(tapBy(ALYA, message.id(), message.data(label)));
     }
 
+    private static List<String> parts(Sent message) {
+        return Arrays.stream(message.picture().replace("+pale", "").split(",")).filter(p -> !p.isEmpty()).toList();
+    }
+
     private List<Sent> chat() {
         return telegram.chat(ALYA);
     }
@@ -458,8 +548,60 @@ class BotTest {
         }
     }
 
+    /** Writes down what it should paint. */
+    static class FakePainter extends Painter {
+        @Override
+        public byte[] paint(LocalDate date, Picture picture) {
+            return picture.describe().getBytes();
+        }
+    }
+
+    /** Runs everything at once, on the caller's thread. */
+    static class DirectExecutor extends AbstractExecutorService {
+        @Override
+        public void execute(Runnable command) {
+            command.run();
+        }
+
+        @Override
+        public void shutdown() {
+        }
+
+        @Override
+        public List<Runnable> shutdownNow() {
+            return List.of();
+        }
+
+        @Override
+        public boolean isShutdown() {
+            return false;
+        }
+
+        @Override
+        public boolean isTerminated() {
+            return false;
+        }
+
+        @Override
+        public boolean awaitTermination(long timeout, TimeUnit unit) {
+            return true;
+        }
+    }
+
     @TestConfiguration
     static class Fakes {
+        @Bean
+        @Primary
+        FakePainter fakePainter() {
+            return new FakePainter();
+        }
+
+        @Bean
+        @Primary
+        ExecutorService directExecutor() {
+            return new DirectExecutor();
+        }
+
         @Bean
         @Primary
         FakeTelegram fakeTelegram() {

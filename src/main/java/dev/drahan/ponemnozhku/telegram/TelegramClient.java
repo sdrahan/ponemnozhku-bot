@@ -3,14 +3,19 @@ package dev.drahan.ponemnozhku.telegram;
 import dev.drahan.ponemnozhku.BotProperties;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.core.JacksonException;
@@ -71,6 +76,26 @@ public class TelegramClient implements Telegram {
     }
 
     @Override
+    public long sendPicture(long chatId, byte[] jpeg, String caption, List<List<Button>> buttons) {
+        return upload("sendPhoto", Map.of("chat_id", chatId, "caption", caption, "reply_markup", markup(buttons)),
+                "photo", jpeg).path("message_id").asLong();
+    }
+
+    @Override
+    public boolean editCaption(long chatId, long messageId, String caption, List<List<Button>> buttons) {
+        return change("editMessageCaption", Map.of("chat_id", chatId, "message_id", messageId, "caption", caption,
+                "reply_markup", markup(buttons)));
+    }
+
+    @Override
+    public boolean editPicture(long chatId, long messageId, byte[] jpeg, String caption,
+            List<List<Button>> buttons) {
+        return succeeds(() -> upload("editMessageMedia", Map.of("chat_id", chatId, "message_id", messageId,
+                "media", Map.of("type", "photo", "media", "attach://picture", "caption", caption),
+                "reply_markup", markup(buttons)), "picture", jpeg));
+    }
+
+    @Override
     public boolean removeButtons(long chatId, long messageId) {
         return change("editMessageReplyMarkup", Map.of("chat_id", chatId, "message_id", messageId,
                 "reply_markup", markup(List.of())));
@@ -91,8 +116,12 @@ public class TelegramClient implements Telegram {
     }
 
     private boolean change(String method, Map<String, Object> body) {
+        return succeeds(() -> call(calls, method, body));
+    }
+
+    private static boolean succeeds(Runnable call) {
         try {
-            call(calls, method, body);
+            call.run();
             return true;
         } catch (TelegramException e) {
             if (e.code() != 400) {
@@ -107,8 +136,29 @@ public class TelegramClient implements Telegram {
     }
 
     private JsonNode call(RestClient client, String method, Map<String, Object> body) {
+        return call(client, method, MediaType.APPLICATION_JSON, json.writeValueAsBytes(body));
+    }
+
+    private JsonNode upload(String method, Map<String, Object> fields, String fileField, byte[] jpeg) {
+        var parts = new LinkedMultiValueMap<String, Object>();
+        var text = new HttpHeaders();
+        text.setContentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8));
+        fields.forEach((name, value) -> parts.add(name, new HttpEntity<>(
+                value instanceof Map ? json.writeValueAsString(value) : value.toString(), text)));
+        var image = new HttpHeaders();
+        image.setContentType(MediaType.IMAGE_JPEG);
+        parts.add(fileField, new HttpEntity<>(new ByteArrayResource(jpeg) {
+            @Override
+            public String getFilename() {
+                return "day.jpg";
+            }
+        }, image));
+        return call(calls, method, MediaType.MULTIPART_FORM_DATA, parts);
+    }
+
+    private JsonNode call(RestClient client, String method, MediaType type, Object body) {
         for (int attempt = 1; ; attempt++) {
-            JsonNode answer = post(client, method, body);
+            JsonNode answer = post(client, method, type, body);
             if (answer.path("ok").asBoolean(false)) {
                 return answer.path("result");
             }
@@ -120,10 +170,10 @@ public class TelegramClient implements Telegram {
         }
     }
 
-    private JsonNode post(RestClient client, String method, Map<String, Object> body) {
+    private JsonNode post(RestClient client, String method, MediaType type, Object body) {
         try {
             return client.post().uri(URI.create("https://api.telegram.org/bot" + token + "/" + method))
-                    .contentType(MediaType.APPLICATION_JSON).body(json.writeValueAsBytes(body))
+                    .contentType(type).body(body)
                     .exchange((request, response) -> json.readTree(response.getBody().readAllBytes()));
         } catch (RestClientException | JacksonException e) {
             // No cause on purpose: its message contains the URL with the token.
